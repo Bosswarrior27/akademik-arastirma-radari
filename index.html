@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Akademik Araştırma Radarı | Ev, Emek ve Mekân</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&display=swap');
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .font-serif-academic { font-family: 'Newsreader', Georgia, serif; }
+    .tab-active { background-color: #312e81; color: #ffffff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
+    .tab-inactive { color: #475569; background-color: transparent; }
+    .tab-inactive:hover { background-color: #e2e8f0; color: #0f172a; }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
+    .toast { transition: opacity 0.25s ease, transform 0.25s ease; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center shrink-0 mt-0.5">
+          <svg class="w-5 h-5 text-indigo-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-semibold tracking-tight leading-snug">Akademik Araştırma Radarı</h1>
+          <p class="text-xs sm:text-sm text-slate-300">Feminist &amp; Ekonomi Coğrafyası · Çevre Psikolojisi · Coğrafya Felsefesi</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnLiveScan" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/>
+          </svg>
+          <span id="btnLiveScanLabel">Canlı Tara (OpenAlex)</span>
+        </button>
+        <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/>
+          </svg>
+          <span>JSON Yükle</span>
+          <input id="inputJsonFile" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <button id="btnOpenAddPaper" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+          </svg>
+          <span>Kaynak Ekle</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white border-t border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto">
+        <button data-tab="overview" class="tab-btn tab-active px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer">Genel Bakış</button>
+        <button data-tab="ideas" class="tab-btn tab-inactive px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer">Makale Fikir Üreticisi</button>
+        <button data-tab="literature" class="tab-btn tab-inactive px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer">Literatür &amp; Kaynakça</button>
+        <button data-tab="automation" class="tab-btn tab-inactive px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer">Otomasyon &amp; Anahtar Kelimeler</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="tab-panel space-y-6">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card p-4">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Taranan Yayın</p>
+          <p id="kpiTotalPapers" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+          <p id="kpiSourceInfo" class="text-xs text-slate-500 mt-1">Doğrulanmış çekirdek liste</p>
+        </div>
+        <div class="card p-4">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Makale Fikri</p>
+          <p id="kpiTotalIdeas" class="text-2xl sm:text-3xl font-bold text-indigo-700 mt-1">0</p>
+          <p id="kpiDraftIdeas" class="text-xs text-slate-500 mt-1">0 tanesi taslak aşamasında</p>
+        </div>
+        <div class="card p-4">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Seçili Kaynakça</p>
+          <p id="kpiSelectedPapers" class="text-2xl sm:text-3xl font-bold text-teal-700 mt-1">0</p>
+          <p class="text-xs text-slate-500 mt-1">APA 7 / Chicago / BibTeX hazır</p>
+        </div>
+        <div class="card p-4">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Son Güncelleme</p>
+          <p id="kpiLastSync" class="text-base sm:text-lg font-semibold text-slate-900 mt-2">27 Ara 2026</p>
+          <p id="kpiFeedStatus" class="text-xs text-amber-700 mt-1">Yerel mod (canlı taramaya hazır)</p>
+        </div>
+      </div>
+
+      <!-- Focus Thesis Banner -->
+      <div class="card p-5 bg-gradient-to-r from-indigo-950 via-slate-900 to-teal-950 text-white border-slate-800">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1.5 max-w-3xl">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-indigo-500/25 text-indigo-200 border border-indigo-400/30">Araştırma Çekirdeği · Akdeniz Üniversitesi Coğrafya ABD</span>
+            <h2 class="font-serif-academic text-xl sm:text-2xl leading-snug text-white">“Ev Eksenli E-Ticaretin Mekânsal İkiliği: Feminist ve Ekonomi Coğrafyası Kesişiminde Üretim ve Yeniden Üretim Mekânı Olarak Ev”</h2>
+            <p class="text-xs sm:text-sm text-slate-300">Bu panel; tez ekseninizi çevre psikolojisi ve coğrafya felsefesiyle genişleterek yeni doktora makale fikirleri üretir ve güncel açık akademik yayınları doğrudan kaynakçaya aktarır.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row md:flex-col gap-2 shrink-0">
+            <button data-goto="ideas" class="goto-btn px-4 py-2 rounded-lg bg-white text-slate-900 hover:bg-slate-100 text-xs sm:text-sm font-semibold transition cursor-pointer">Fikir Üretmeye Başla →</button>
+            <button data-goto="literature" class="goto-btn px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs sm:text-sm font-medium transition cursor-pointer">Kaynakçayı Gör</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="card p-5">
+          <h3 class="text-sm font-semibold text-slate-900 mb-1">Disiplin Eksenine Göre Yayın Dağılımı</h3>
+          <p class="text-xs text-slate-500 mb-4">Kayıtlı literatürün kuramsal kümelenmesi</p>
+          <div class="relative h-64">
+            <canvas id="chartDisciplines"></canvas>
+          </div>
+        </div>
+        <div class="card p-5">
+          <h3 class="text-sm font-semibold text-slate-900 mb-1">Yayın Yılı Trendi</h3>
+          <p class="text-xs text-slate-500 mb-4">Taranan ve eklenen makalelerin yıllık dağılımı</p>
+          <div class="relative h-64">
+            <canvas id="chartYears"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Papers Preview -->
+      <div class="card p-5">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-sm font-semibold text-slate-900">Öne Çıkan Güncel Yayınlar</h3>
+            <p class="text-xs text-slate-500">Doğrulanmış DOI ve doğrudan kaynak bağlantılı çalışmalar</p>
+          </div>
+          <button data-goto="literature" class="goto-btn text-xs font-medium text-indigo-700 hover:text-indigo-900 cursor-pointer">Tümünü gör →</button>
+        </div>
+        <div id="recentPapersList" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: IDEA GENERATOR -->
+    <section id="tab-ideas" class="tab-panel hidden space-y-6">
+      <div class="card p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Doktora Düzeyi Makale Fikir Üreticisi</h2>
+            <p class="text-xs sm:text-sm text-slate-500">İki kuramsal/ampirik ekseni ve yöntemi eşleştirin; panel mevcut literatürle bağlantılı özgün bir makale önerisi oluştursun.</p>
+          </div>
+          <button id="btnRandomIdea" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-medium transition cursor-pointer shrink-0">Sürpriz Kombinasyon</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1.5" for="selLens">Kuramsal Mercek (Eksen 1)</label>
+            <select id="selLens" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="feminist">Feminist Coğrafya (Toplumsal Yeniden Üretim)</option>
+              <option value="economic">Ekonomi Coğrafyası (Dijital Kutuplaşma &amp; Platform)</option>
+              <option value="envpsych">Çevre Psikolojisi (Yer Bağlılığı &amp; Mekânsal Stres)</option>
+              <option value="philosophy">Coğrafya Felsefesi (Mekân İkiliği &amp; İlişkisel Ontoloji)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1.5" for="selFocus">Ampirik Odak (Eksen 2)</label>
+            <select id="selFocus" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="home_ecom">Ev Eksenli E-Ticaret Girişimciliği</option>
+              <option value="platform_care">Dijital Platform &amp; Görünmez Bakım Emeği</option>
+              <option value="rural_urban">Kır-Kent Dijital Erişim &amp; Kadın Emeği</option>
+              <option value="hybrid_home">Hibrit Çalışma &amp; Evin Sınırlarının Aşınması</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1.5" for="selMethod">Önerilen Yöntem</label>
+            <select id="selMethod" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="qualitative">Nitel Derinlemesine Görüşme &amp; Günlük Haritalama</option>
+              <option value="mixed">Karma Yöntem (CBS Mekânsal Analiz + Mülakat)</option>
+              <option value="autoethno">Zihinsel Haritalama &amp; Görsel Etnografi</option>
+              <option value="theoretical">Eleştirel Literatür Sentezi &amp; Kavramsal Çerçeve</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-medium text-slate-600" for="inputRegion">Çalışma Alanı / Örneklem:</label>
+            <input id="inputRegion" type="text" value="Antalya / Akdeniz Kent Çeperi" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 w-56 sm:w-64" />
+          </div>
+          <button id="btnGenerateIdea" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-sm font-medium transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"/>
+            </svg>
+            Yeni Makale Fikri Üret
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Bar for Ideas -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-medium text-slate-500">Durum Filtresi:</span>
+          <button data-ideafilter="all" class="idea-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-white cursor-pointer">Tümü</button>
+          <button data-ideafilter="Fikir" class="idea-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-slate-200 text-slate-700 hover:bg-slate-300 cursor-pointer">Fikir</button>
+          <button data-ideafilter="Taslak" class="idea-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-slate-200 text-slate-700 hover:bg-slate-300 cursor-pointer">Taslak</button>
+          <button data-ideafilter="Gönderildi" class="idea-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-slate-200 text-slate-700 hover:bg-slate-300 cursor-pointer">Gönderildi</button>
+        </div>
+        <button id="btnExportIdeas" class="text-xs font-medium text-indigo-700 hover:text-indigo-900 cursor-pointer">Fikirleri JSON İndir ↓</button>
+      </div>
+
+      <!-- Ideas List -->
+      <div id="ideasGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- TAB 3: LITERATURE & BIBLIOGRAPHY -->
+    <section id="tab-literature" class="tab-panel hidden space-y-6">
+      <!-- Live Search + Filters -->
+      <div class="card p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div class="md:col-span-5">
+            <input id="inputSearchPaper" type="text" placeholder="Başlık, yazar, dergi veya DOI ara..." class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="md:col-span-3">
+            <select id="selDisciplineFilter" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="all">Tüm Disiplinler</option>
+              <option value="Feminist Coğrafya">Feminist Coğrafya</option>
+              <option value="Ekonomi Coğrafyası">Ekonomi Coğrafyası</option>
+              <option value="Çevre Psikolojisi">Çevre Psikolojisi</option>
+              <option value="Coğrafya Felsefesi">Coğrafya Felsefesi</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <select id="selYearFilter" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="all">Tüm Yıllar</option>
+              <option value="2026">2026</option>
+              <option value="2025">2025</option>
+              <option value="2024">2024</option>
+              <option value="older">2023 ve Öncesi</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <button id="btnSelectAllPapers" class="w-full px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-medium transition cursor-pointer">Tümünü Seç</button>
+          </div>
+        </div>
+
+        <!-- Export Bibliography Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="text-xs font-medium text-slate-600" for="selCiteFormat">Kaynakça Formatı:</label>
+            <select id="selCiteFormat" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="apa">APA 7</option>
+              <option value="chicago">Chicago (Yazar-Tarih)</option>
+              <option value="harvard">Harvard</option>
+              <option value="bibtex">BibTeX (.bib)</option>
+            </select>
+            <span id="selectedBadge" class="text-xs font-medium text-teal-800 bg-teal-50 border border-teal-200 px-2 py-1 rounded-full">0 seçili</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnPreviewBib" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-medium transition cursor-pointer">Kaynakçayı Önizle</button>
+            <button id="btnCopyBib" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white text-xs font-medium transition cursor-pointer">Kopyala</button>
+            <button id="btnDownloadBib" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium transition cursor-pointer">.bib İndir</button>
+            <button id="btnDownloadJson" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-medium transition cursor-pointer">literatur.json İndir</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Papers Table/Cards -->
+      <div id="papersList" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 4: AUTOMATION & KEYWORDS -->
+    <section id="tab-automation" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="card p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Takip Edilen Tarama Sorguları</h2>
+            <p class="text-xs sm:text-sm text-slate-500">“Canlı Tara (OpenAlex)” butonu bu sorguları kullanarak en güncel açık erişimli ve DOI'li yayınları çeker.</p>
+          </div>
+          <div id="keywordChips" class="flex flex-wrap gap-2"></div>
+          <div class="flex gap-2">
+            <input id="inputNewKeyword" type="text" placeholder="Örn: home-based entrepreneurship gender" class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="btnAddKeyword" class="px-4 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-sm font-medium transition cursor-pointer">Ekle</button>
+          </div>
+          <p class="text-xs text-slate-500">Örnek sorgu ipucu: İngilizce anahtar kelimeler OpenAlex üzerinde en yüksek isabet oranını verir (ör. <code class="bg-slate-100 px-1 py-0.5 rounded">feminist geography home e-commerce</code>).</p>
+        </div>
+
+        <div class="card p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Günlük Otomasyon Yapısı (GitHub Actions)</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Bu sayfa, önceki hibe takip sisteminizle aynı ücretsiz GitHub Pages + Actions mimarisine tam uyumludur.</p>
+          </div>
+          <ol class="space-y-3 text-xs sm:text-sm text-slate-700 list-decimal list-inside">
+            <li><span class="font-semibold text-slate-900">Depoya Yükle:</span> Yanındaki <code class="bg-slate-100 px-1 py-0.5 rounded">akademik_arastirma_otomasyon.zip</code> paketini yeni bir GitHub deposuna açıp yükleyin.</li>
+            <li><span class="font-semibold text-slate-900">Otomatik Tarama:</span> <code class="bg-slate-100 px-1 py-0.5 rounded">.github/workflows/update_literature.yml</code> her gün 08:00 TSİ'de OpenAlex API'yi tarayıp yeni yayınları <code class="bg-slate-100 px-1 py-0.5 rounded">literatur.json</code> dosyasına ekler.</li>
+            <li><span class="font-semibold text-slate-900">Sayfada Göster:</span> GitHub Pages'i açtığınızda bu sayfa açılışta <code class="bg-slate-100 px-1 py-0.5 rounded">literatur.json</code> dosyasını otomatik olarak okur.</li>
+          </ol>
+          <div class="rounded-lg bg-slate-50 border border-slate-200 p-3 flex items-center justify-between gap-2 text-xs">
+            <span class="text-slate-600">Otomatik <code class="font-mono">literatur.json</code> bağlantı durumu:</span>
+            <span id="autoFeedBadge" class="font-semibold text-amber-700">Bağımsız mod</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Automation Log -->
+      <div class="card p-5">
+        <h3 class="text-sm font-semibold text-slate-900 mb-3">Tarama Günlüğü</h3>
+        <div id="scanLogList" class="space-y-2 text-xs text-slate-600 max-h-56 overflow-y-auto"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Add Paper -->
+  <div id="modalAddPaper" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="card w-full max-w-lg p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-slate-900">Manuel Kaynak Ekle</h3>
+        <button id="btnCloseAddPaper" class="text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
+      </div>
+      <form id="formAddPaper" class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Başlık *</label>
+          <input id="mTitle" required type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Yazar(lar) *</label>
+            <input id="mAuthors" required type="text" placeholder="Soyad, A.; Soyad, B." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Yıl *</label>
+            <input id="mYear" required type="number" min="1950" max="2030" value="2026" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Dergi / Yayın Yeri *</label>
+            <input id="mJournal" required type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Disiplin</label>
+            <select id="mDiscipline" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+              <option value="Feminist Coğrafya">Feminist Coğrafya</option>
+              <option value="Ekonomi Coğrafyası">Ekonomi Coğrafyası</option>
+              <option value="Çevre Psikolojisi">Çevre Psikolojisi</option>
+              <option value="Coğrafya Felsefesi">Coğrafya Felsefesi</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">DOI (opsiyonel)</label>
+            <input id="mDoi" type="text" placeholder="10.1080/..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">URL (opsiyonel)</label>
+            <input id="mUrl" type="url" placeholder="https://..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Kısa Özet / Not</label>
+          <textarea id="mAbstract" rows="2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btnCancelAddPaper" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm cursor-pointer">Vazgeç</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-sm font-medium cursor-pointer">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Bibliography Preview -->
+  <div id="modalBibPreview" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="card w-full max-w-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="bibPreviewTitle" class="text-base font-semibold text-slate-900">Kaynakça Önizleme</h3>
+        <button id="btnCloseBibPreview" class="text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
+      </div>
+      <textarea id="bibPreviewText" readonly rows="12" class="w-full rounded-lg border border-slate-300 bg-slate-50 p-3 text-xs sm:text-sm font-mono text-slate-800 focus:outline-none"></textarea>
+      <div class="flex justify-end gap-2">
+        <button id="btnCopyFromModal" class="px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-600 text-white text-sm font-medium cursor-pointer">Panoya Kopyala</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast fixed bottom-5 right-5 bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none translate-y-2 z-50"></div>
+
+  <script>
+    const STORAGE_KEY = 'akademik_arastirma_radari_v1';
+
+    const INITIAL_PAPERS = [
+      {
+        id: 'p-1',
+        title: 'A social reproduction analysis of digital care platform work',
+        authors: ['Rodríguez-Modroño, P.', 'Agenjo-Calderón, A.', 'López-Igual, P.'],
+        year: 2024,
+        journal: 'New Political Economy',
+        volume: '29(4)',
+        pages: '616-627',
+        doi: '10.1080/13563467.2024.2317703',
+        url: 'https://doi.org/10.1080/13563467.2024.2317703',
+        discipline: 'Feminist Coğrafya',
+        abstract: 'Dijital bakım platformlarının toplumsal yeniden üretim emeği üzerindeki kontrol mekanizmalarını, aracılık yapısını ve göçmen/kadın emeğinin parçalanmasını analiz eder.',
+        source: 'Doğrulanmış'
+      },
+      {
+        id: 'p-2',
+        title: 'Digital Inequalities and E-Commerce Adoption in China: Polarization Patterns and Dynamics of Taobao Villages',
+        authors: ['Zhou, J.', 'Tranos, E.', 'Rigg, J.'],
+        year: 2026,
+        journal: 'The Professional Geographer',
+        volume: '78(3)',
+        pages: '275-289',
+        doi: '10.1080/00330124.2026.2624014',
+        url: 'https://doi.org/10.1080/00330124.2026.2624014',
+        discipline: 'Ekonomi Coğrafyası',
+        abstract: 'Ekonomi coğrafyasında kutuplaşma teorisi üzerinden e-ticaret benimseme dinamiklerini, dijital eşitsizlikleri ve mekânsal kümelenmeyi inceler.',
+        source: 'Doğrulanmış'
+      },
+      {
+        id: 'p-3',
+        title: 'Office Attachments: An Affective Economic Geography of Working from Home during COVID-19 Lockdowns in Ontario, Canada',
+        authors: ['Cockayne, D.'],
+        year: 2026,
+        journal: 'Annals of the American Association of Geographers',
+        volume: '116(7)',
+        pages: '1583-1599',
+        doi: '10.1080/24694452.2026.2629924',
+        url: 'https://doi.org/10.1080/24694452.2026.2629924',
+        discipline: 'Ekonomi Coğrafyası',
+        abstract: 'Evden çalışmaya geçişin ofis mekânına yönelik duygusal bağlar ve evin ücretli/ücretsiz emek eksenindeki yeniden örgütlenmesi üzerindeki etkilerini ele alır.',
+        source: 'Doğrulanmış'
+      },
+      {
+        id: 'p-4',
+        title: 'The Spatial Representation of Invisible Labour: A Gender-Responsive “Productive Neighbourhood” Model for Urban Agriculture',
+        authors: ['Gökce, D.', 'Diker, B. G.'],
+        year: 2026,
+        journal: 'Ziraat Fakültesi Dergisi (ISUBÜ)',
+        volume: '1',
+        pages: '',
+        doi: '10.54975/isubuzfd.1957489',
+        url: 'https://doi.org/10.54975/isubuzfd.1957489',
+        discipline: 'Feminist Coğrafya',
+        abstract: 'Görünmez emeğin mekânsal temsilini ve özel/kamusal alanlarda üretken işlevlerin toplumsal cinsiyet duyarlı bir mahalle modeliyle bütünleşmesini tartışır.',
+        source: 'Doğrulanmış (TR)'
+      },
+      {
+        id: 'p-5',
+        title: 'My home is my new office: The relationship between environmental comfort, workplace attachment, and psychological needs in the context of remote working',
+        authors: ['Mura, A. L.'],
+        year: 2024,
+        journal: 'Journal of Environmental Psychology',
+        volume: '98',
+        pages: '102378',
+        doi: '10.1016/j.jenvp.2024.102378',
+        url: 'https://doi.org/10.1016/j.jenvp.2024.102378',
+        discipline: 'Çevre Psikolojisi',
+        abstract: 'Ev ortamında algılanan çevresel konforun, özerklik/yetkinlik/ilişkililik ihtiyaçları aracılığıyla ev-çalışma alanı bağlılığı ve işe bağlılıkla ilişkisini inceler.',
+        source: 'Doğrulanmış'
+      },
+      {
+        id: 'p-6',
+        title: 'The engagement of home-based businesses in the digital economy',
+        authors: ['Reuschke, D.', 'Mason, C.'],
+        year: 2022,
+        journal: 'Futures',
+        volume: '135',
+        pages: '102542',
+        doi: '10.1016/j.futures.2020.102542',
+        url: 'https://doi.org/10.1016/j.futures.2020.102542',
+        discipline: 'Ekonomi Coğrafyası',
+        abstract: 'Ev eksenli işletmelerin e-ticaret ve çevrimiçi pazar yerlerine katılım düzeylerini 994 KOBİ verisiyle değerlendirerek dijital dönüşümün sınırlarını sorgular.',
+        source: 'Doğrulanmış'
+      },
+      {
+        id: 'p-7',
+        title: 'Feminist Geography: Impact and Inclusion in Geographical Research',
+        authors: ['Djan, M. A.'],
+        year: 2024,
+        journal: 'Nebraska Anthropologist',
+        volume: '',
+        pages: '',
+        doi: '',
+        url: 'https://www.researchgate.net/publication/387843882_Feminist_Geography_Impact_and_Inclusion_in_Geographical_Research',
+        discipline: 'Coğrafya Felsefesi',
+        abstract: 'Feminist teorinin coğrafya disiplinindeki nesnellik varsayımlarını nasıl dönüştürdüğünü, kesişimsellik ve cinsiyetlendirilmiş mekân kavramlarını değerlendirir.',
+        source: 'Doğrulanmış'
+      }
+    ];
+
+    const INITIAL_IDEAS = [
+      {
+        id: 'i-1',
+        title: '“Ekranın Ardındaki Ev”: Ev Eksenli E-Ticaret Yapan Kadınların Mekânsal Zaman-Coğrafyası',
+        question: 'Ev eksenli e-ticaret süreçleri, evin üretim ve yeniden üretim ritimleri arasındaki zamansal ve mekânsal sınırları nasıl dönüştürmektedir?',
+        framework: 'Feminist Coğrafya × Ekonomi Coğrafyası',
+        method: 'Nitel Derinlemesine Görüşme & Günlük Haritalama',
+        region: 'Antalya / Akdeniz Kent Çeperi',
+        status: 'Taslak',
+        keywords: ['Ev eksenli e-ticaret', 'Toplumsal yeniden üretim', 'Zaman-coğrafyası', 'Kadın emeği'],
+        linkedPaperIds: ['p-1', 'p-4', 'p-6'],
+        note: 'Yüksek lisans tezinden türetilebilecek ilk SSCI/TR Dizin makale adayı.',
+        createdAt: '2026-12-27'
+      },
+      {
+        id: 'i-2',
+        title: 'Algoritmik Piyasanın Konforu mu, Evin Aşınması mı? Çevresel Psikoloji ve Duygusal Coğrafya Ekseninde Ev-Ofis',
+        question: 'Evin ticari bir mikro-depoya ve dijital vitrine dönüşmesi, kadın girişimcilerin yer bağlılığı ve mekânsal stres düzeylerini nasıl etkilemektedir?',
+        framework: 'Çevre Psikolojisi × Coğrafya Felsefesi',
+        method: 'Zihinsel Haritalama & Görsel Etnografi',
+        region: 'Antalya Merkez',
+        status: 'Fikir',
+        keywords: ['Yer bağlılığı', 'Mekânsal ikilik', 'Ev-ofis', 'Duygusal coğrafya'],
+        linkedPaperIds: ['p-3', 'p-5', 'p-7'],
+        note: 'Mura (2024) ve Cockayne (2026) bulguları arasında köprü kurar.',
+        createdAt: '2026-12-27'
+      }
+    ];
+
+    const INITIAL_KEYWORDS = [
+      'home-based e-commerce geography',
+      'social reproduction digital platform labor',
+      'working from home environmental psychology',
+      'feminist geography domestic space'
+    ];
+
+    let state = {
+      papers: [],
+      ideas: [],
+      keywords: [],
+      selectedPaperIds: [],
+      lastSync: '27 Ara 2026',
+      feedStatus: 'Yerel mod (canlı taramaya hazır)',
+      scanLog: [],
+      ideaFilter: 'all'
+    };
+
+    let chartDisciplinesInstance = null;
+    let chartYearsInstance = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.papers = Array.isArray(parsed.papers) && parsed.papers.length ? parsed.papers : [...INITIAL_PAPERS];
+          state.ideas = Array.isArray(parsed.ideas) && parsed.ideas.length ? parsed.ideas : [...INITIAL_IDEAS];
+          state.keywords = Array.isArray(parsed.keywords) && parsed.keywords.length ? parsed.keywords : [...INITIAL_KEYWORDS];
+          state.selectedPaperIds = Array.isArray(parsed.selectedPaperIds) ? parsed.selectedPaperIds : [];
+          state.lastSync = parsed.lastSync || '27 Ara 2026';
+          state.scanLog = Array.isArray(parsed.scanLog) ? parsed.scanLog : [];
+          return;
+        }
+      } catch (_) {}
+      state.papers = [...INITIAL_PAPERS];
+      state.ideas = [...INITIAL_IDEAS];
+      state.keywords = [...INITIAL_KEYWORDS];
+      state.selectedPaperIds = [];
+      state.scanLog = [
+        { time: '27 Ara 2026 14:26', msg: '7 doğrulanmış çekirdek makale ve 2 başlangıç makale fikri yüklendi.' }
+      ];
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          papers: state.papers,
+          ideas: state.ideas,
+          keywords: state.keywords,
+          selectedPaperIds: state.selectedPaperIds,
+          lastSync: state.lastSync,
+          scanLog: state.scanLog.slice(0, 20)
+        }));
+      } catch (_) {}
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `toast fixed bottom-5 right-5 ${isError ? 'bg-rose-800' : 'bg-slate-900'} text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg opacity-100 translate-y-0 z-50`;
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.className = 'toast fixed bottom-5 right-5 bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none translate-y-2 z-50';
+      }, 3200);
+    }
+
+    function addLog(msg) {
+      const now = new Date();
+      const stamp = now.toLocaleDateString('tr-TR', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+      state.scanLog.unshift({ time: stamp, msg });
+      if (state.scanLog.length > 25) state.scanLog.pop();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    function disciplineBadgeClass(disc) {
+      if (disc === 'Feminist Coğrafya') return 'bg-rose-50 text-rose-800 border-rose-200';
+      if (disc === 'Ekonomi Coğrafyası') return 'bg-indigo-50 text-indigo-800 border-indigo-200';
+      if (disc === 'Çevre Psikolojisi') return 'bg-teal-50 text-teal-800 border-teal-200';
+      return 'bg-amber-50 text-amber-800 border-amber-200';
+    }
+
+    function formatCitation(p, fmt) {
+      const authorsArr = Array.isArray(p.authors) && p.authors.length ? p.authors : ['Yazar Bilinmiyor'];
+      const year = p.year || 't.y.';
+      const doiUrl = p.doi ? `https://doi.org/${p.doi.replace(/^https?:\/\/doi\.org\//i, '')}` : (p.url || '');
+      const volPage = [p.volume, p.pages].filter(Boolean).join(', ');
+
+      if (fmt === 'apa') {
+        const authStr = authorsArr.length === 1 ? authorsArr[0] : (authorsArr.slice(0, -1).join(', ') + ', & ' + authorsArr[authorsArr.length - 1]);
+        return `${authStr} (${year}). ${p.title}. ${p.journal}${volPage ? ', ' + volPage : ''}.${doiUrl ? ' ' + doiUrl : ''}`;
+      }
+      if (fmt === 'chicago') {
+        const authStr = authorsArr.join(', ');
+        return `${authStr} ${year}. "${p.title}." ${p.journal}${p.volume ? ' ' + p.volume : ''}${p.pages ? ': ' + p.pages : ''}.${doiUrl ? ' ' + doiUrl : ''}`;
+      }
+      if (fmt === 'harvard') {
+        const authStr = authorsArr.join(', ');
+        return `${authStr} (${year}) '${p.title}', ${p.journal}${p.volume ? ', ' + p.volume : ''}${p.pages ? ', pp. ' + p.pages : ''}.${doiUrl ? ' Available at: ' + doiUrl : ''}`;
+      }
+      // BibTeX
+      const firstLast = (authorsArr[0] || 'author').split(',')[0].replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+      const key = `${firstLast}${year}`;
+      return `@article{${key},\n  author  = {${authorsArr.join(' and ')}},\n  title   = {${p.title}},\n  journal = {${p.journal}},\n  year    = {${year}},${p.volume ? `\n  volume  = {${p.volume}},` : ''}${p.pages ? `\n  pages   = {${p.pages}},` : ''}${p.doi ? `\n  doi     = {${p.doi}},` : ''}${doiUrl ? `\n  url     = {${doiUrl}}` : ''}\n}`;
+    }
+
+    function getTargetPapersForExport() {
+      if (state.selectedPaperIds.length > 0) {
+        return state.papers.filter(p => state.selectedPaperIds.includes(p.id));
+      }
+      return state.papers;
+    }
+
+    function buildBibliographyString() {
+      const fmt = document.getElementById('selCiteFormat').value;
+      const list = getTargetPapersForExport();
+      const sep = fmt === 'bibtex' ? '\n\n' : '\n\n';
+      return list.map(p => formatCitation(p, fmt)).join(sep);
+    }
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (_) {}
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // Idea Generation Matrix
+    const LENS_META = {
+      feminist: { label: 'Feminist Coğrafya', kw: ['Toplumsal yeniden üretim', 'Görünmez emek', 'Cinsiyetlendirilmiş mekân'], paperMatch: 'Feminist Coğrafya' },
+      economic: { label: 'Ekonomi Coğrafyası', kw: ['Dijital kutuplaşma', 'Platform ekonomisi', 'Kümelenme'], paperMatch: 'Ekonomi Coğrafyası' },
+      envpsych: { label: 'Çevre Psikolojisi', kw: ['Yer bağlılığı', 'Mekânsal konfor', 'Sınır aşınması'], paperMatch: 'Çevre Psikolojisi' },
+      philosophy: { label: 'Coğrafya Felsefesi', kw: ['İlişkisel mekân', 'Mekânsal ikilik', 'Epistemoloji'], paperMatch: 'Coğrafya Felsefesi' }
+    };
+
+    const FOCUS_META = {
+      home_ecom: { label: 'Ev Eksenli E-Ticaret Girişimciliği', titleStem: 'Ev Eksenli E-Ticarette Mekânsal İkilik', qStem: 'ev eksenli e-ticaret pratikleri evin üretim ve yeniden üretim sınırlarını' },
+      platform_care: { label: 'Dijital Platform & Görünmez Bakım Emeği', titleStem: 'Algoritmik Bakım ve Ev İçi Görünmez Emek', qStem: 'dijital platform aracılığı görünmez bakım emeğinin mekânsal örgütlenmesini' },
+      rural_urban: { label: 'Kır-Kent Dijital Erişim & Kadın Emeği', titleStem: 'Kır-Kent Dijital Eşitsizliği ve Kadın Emeğinin Yeniden Konumlanması', qStem: 'kırsal ve kent çeperindeki dijital altyapı farkları kadınların e-ticaret katılımını' },
+      hybrid_home: { label: 'Hibrit Çalışma & Evin Sınırlarının Aşınması', titleStem: 'Evin Ofisleşmesi ve Duygusal Mekânsal Kopuşlar', qStem: 'hibrit çalışma pratikleri ev mekânına yönelik duygusal aidiyeti ve gündelik ritimleri' }
+    };
+
+    const METHOD_META = {
+      qualitative: 'Nitel Derinlemesine Görüşme & Günlük Haritalama',
+      mixed: 'Karma Yöntem (CBS Mekânsal Analiz + Mülakat)',
+      autoethno: 'Zihinsel Haritalama & Görsel Etnografi',
+      theoretical: 'Eleştirel Literatür Sentezi & Kavramsal Çerçeve'
+    };
+
+    function generateIdea() {
+      const lensKey = document.getElementById('selLens').value;
+      const focusKey = document.getElementById('selFocus').value;
+      const methodKey = document.getElementById('selMethod').value;
+      const region = document.getElementById('inputRegion').value.trim() || 'Antalya / Akdeniz';
+
+      const lens = LENS_META[lensKey];
+      const focus = FOCUS_META[focusKey];
+      const method = METHOD_META[methodKey];
+
+      const titleTemplates = [
+        `${focus.titleStem}: ${region} Örneğinde ${lens.label} Okuması`,
+        `Özel ve Kamusalın Kesişiminde ${focus.label}: ${lens.label} Perspektifinden ${region}`,
+        `${region} Bağlamında ${focus.titleStem} ve ${lens.kw[0]}`
+      ];
+      const title = titleTemplates[Math.floor(Math.random() * titleTemplates.length)];
+
+      const question = `${region} örneğinde ${focus.qStem}, ${lens.label.toLowerCase()} merceğinden nasıl yeniden üretmektedir ve ${lens.kw[1].toLowerCase()} bu süreçte nasıl bir rol oynar?`;
+
+      const matchingIds = state.papers
+        .filter(p => p.discipline === lens.paperMatch || p.discipline === 'Ekonomi Coğrafyası')
+        .slice(0, 3)
+        .map(p => p.id);
+
+      const newIdea = {
+        id: 'i-' + Date.now(),
+        title,
+        question,
+        framework: `${lens.label} × ${focus.label}`,
+        method,
+        region,
+        status: 'Fikir',
+        keywords: [...lens.kw, region.split('/')[0].trim()],
+        linkedPaperIds: matchingIds,
+        note: '',
+        createdAt: new Date().toISOString().slice(0, 10)
+      };
+
+      state.ideas.unshift(newIdea);
+      addLog(`Yeni makale fikri üretildi: "${title.slice(0, 55)}..."`);
+      saveState();
+      renderAll();
+      showToast('Yeni makale fikri oluşturuldu ve listeye eklendi.');
+    }
+
+    // Live OpenAlex Fetch (CORS-enabled public HTTPS API)
+    function inferDiscipline(text) {
+      const t = (text || '').toLowerCase();
+      if (t.includes('feminis') || t.includes('gender') || t.includes('social reproduction') || t.includes('care work')) return 'Feminist Coğrafya';
+      if (t.includes('psycholog') || t.includes('attachment') || t.includes('well-being') || t.includes('comfort')) return 'Çevre Psikolojisi';
+      if (t.includes('philosoph') || t.includes('epistemolog') || t.includes('ontolog') || t.includes('theory')) return 'Coğrafya Felsefesi';
+      return 'Ekonomi Coğrafyası';
+    }
+
+    async function runLiveScan() {
+      const btn = document.getElementById('btnLiveScan');
+      const label = document.getElementById('btnLiveScanLabel');
+      btn.disabled = true;
+      label.textContent = 'Taranıyor...';
+
+      const existingDois = new Set(state.papers.map(p => (p.doi || '').toLowerCase().replace(/^https?:\/\/doi\.org\//i, '')).filter(Boolean));
+      const existingTitles = new Set(state.papers.map(p => (p.title || '').toLowerCase().trim()));
+      let addedCount = 0;
+
+      try {
+        const queries = state.keywords.slice(0, 2);
+        for (const q of queries) {
+          const url = `https://api.openalex.org/works?search=${encodeURIComponent(q)}&filter=from_publication_date:2023-01-01&sort=publication_date:desc&per-page=5`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const results = Array.isArray(data.results) ? data.results : [];
+
+          for (const w of results) {
+            const rawDoi = (w.doi || '').replace(/^https?:\/\/doi\.org\//i, '').trim();
+            const title = (w.title || '').trim();
+            if (!title) continue;
+            if ((rawDoi && existingDois.has(rawDoi.toLowerCase())) || existingTitles.has(title.toLowerCase())) continue;
+
+            const authors = (w.authorships || []).slice(0, 5).map(a => a.author && a.author.display_name ? a.author.display_name : '').filter(Boolean);
+            const journal = (w.primary_location && w.primary_location.source && w.primary_location.source.display_name) ? w.primary_location.source.display_name : 'OpenAlex Kaynağı';
+            const year = w.publication_year || 2025;
+            const disc = inferDiscipline(title + ' ' + q);
+
+            state.papers.unshift({
+              id: 'oa-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+              title,
+              authors: authors.length ? authors : ['Belirtilmemiş'],
+              year,
+              journal,
+              volume: '',
+              pages: '',
+              doi: rawDoi,
+              url: w.doi || (w.id || ''),
+              discipline: disc,
+              abstract: `OpenAlex canlı taramasıyla "${q}" sorgusu üzerinden otomatik eklendi.`,
+              source: 'OpenAlex Canlı'
+            });
+            if (rawDoi) existingDois.add(rawDoi.toLowerCase());
+            existingTitles.add(title.toLowerCase());
+            addedCount++;
+          }
+        }
+
+        const nowLabel = new Date().toLocaleDateString('tr-TR', { day: '2-digit', month: 'short', year: 'numeric' });
+        state.lastSync = nowLabel;
+        state.feedStatus = 'OpenAlex bağlantısı başarılı';
+        addLog(`Canlı OpenAlex taraması tamamlandı: ${addedCount} yeni yayın eklendi.`);
+        saveState();
+        renderAll();
+        showToast(addedCount > 0 ? `${addedCount} yeni güncel yayın eklendi!` : 'Tarama tamamlandı, yeni eşleşen yayın yok.');
+      } catch (err) {
+        state.feedStatus = 'Çevrimdışı / yerel liste aktif';
+        addLog(`Canlı tarama bağlantısı kurulamadı (${err.message || 'ağ hatası'}). Yerel liste korundu.`);
+        saveState();
+        renderAll();
+        showToast('OpenAlex erişilemedi; mevcut doğrulanmış liste kullanılıyor.', true);
+      } finally {
+        btn.disabled = false;
+        label.textContent = 'Canlı Tara (OpenAlex)';
+      }
+    }
+
+    async function tryLoadLocalFeed() {
+      try {
+        const res = await fetch('./literatur.json', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.papers) && data.papers.length > 0) {
+          const existingDois = new Set(state.papers.map(p => (p.doi || '').toLowerCase()).filter(Boolean));
+          let added = 0;
+          for (const p of data.papers) {
+            const d = (p.doi || '').toLowerCase();
+            if (d && existingDois.has(d)) continue;
+            state.papers.push(p);
+            added++;
+          }
+          if (data.updatedAt) state.lastSync = data.updatedAt;
+          state.feedStatus = 'literatur.json bağlı (Otomatik)';
+          document.getElementById('autoFeedBadge').textContent = 'Bağlı (Otomatik)';
+          document.getElementById('autoFeedBadge').className = 'font-semibold text-teal-700';
+          if (added > 0) addLog(`literatur.json dosyasından ${added} yeni yayın otomatik yüklendi.`);
+          saveState();
+          renderAll();
+        }
+      } catch (_) {
+        // Standalone mode (no literatur.json beside HTML)
+      }
+    }
+
+    // Renderers
+    function renderOverview() {
+      document.getElementById('kpiTotalPapers').textContent = state.papers.length;
+      document.getElementById('kpiTotalIdeas').textContent = state.ideas.length;
+      const drafts = state.ideas.filter(i => i.status === 'Taslak').length;
+      document.getElementById('kpiDraftIdeas').textContent = `${drafts} tanesi taslak aşamasında`;
+      document.getElementById('kpiSelectedPapers').textContent = state.selectedPaperIds.length;
+      document.getElementById('kpiLastSync').textContent = state.lastSync;
+      document.getElementById('kpiFeedStatus').textContent = state.feedStatus;
+
+      // Recent papers
+      const recentEl = document.getElementById('recentPapersList');
+      recentEl.innerHTML = state.papers.slice(0, 4).map(p => `
+        <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="space-y-0.5">
+            <a href="${escapeHtml(p.url || (p.doi ? 'https://doi.org/' + p.doi : '#'))}" target="_blank" rel="noopener noreferrer" class="text-sm font-medium text-slate-900 hover:text-indigo-700 leading-snug">${escapeHtml(p.title)}</a>
+            <p class="text-xs text-slate-500">${escapeHtml((p.authors || []).join(', '))} · ${escapeHtml(p.journal)} (${escapeHtml(p.year)})</p>
+          </div>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium border shrink-0 w-fit ${disciplineBadgeClass(p.discipline)}">${escapeHtml(p.discipline)}</span>
+        </div>
+      `).join('');
+
+      // Charts
+      const discCounts = {};
+      const yearCounts = {};
+      state.papers.forEach(p => {
+        const d = p.discipline || 'Ekonomi Coğrafyası';
+        discCounts[d] = (discCounts[d] || 0) + 1;
+        const y = String(p.year || 'Diğer');
+        yearCounts[y] = (yearCounts[y] || 0) + 1;
+      });
+
+      const dLabels = Object.keys(discCounts);
+      const dValues = dLabels.map(k => discCounts[k]);
+      const ctxD = document.getElementById('chartDisciplines');
+      if (chartDisciplinesInstance) chartDisciplinesInstance.destroy();
+      chartDisciplinesInstance = new Chart(ctxD, {
+        type: 'doughnut',
+        data: {
+          labels: dLabels,
+          datasets: [{
+            data: dValues,
+            backgroundColor: ['#be123c', '#4338ca', '#0f766e', '#b45309', '#475569'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+          cutout: '62%'
+        }
+      });
+
+      const yLabels = Object.keys(yearCounts).sort();
+      const yValues = yLabels.map(k => yearCounts[k]);
+      const ctxY = document.getElementById('chartYears');
+      if (chartYearsInstance) chartYearsInstance.destroy();
+      chartYearsInstance = new Chart(ctxY, {
+        type: 'bar',
+        data: {
+          labels: yLabels,
+          datasets: [{
+            label: 'Yayın Sayısı',
+            data: yValues,
+            backgroundColor: '#4f46e5',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } } }
+        }
+      });
+    }
+
+    function renderIdeas() {
+      const grid = document.getElementById('ideasGrid');
+      const filtered = state.ideaFilter === 'all' ? state.ideas : state.ideas.filter(i => i.status === state.ideaFilter);
+
+      document.querySelectorAll('.idea-filter-btn').forEach(btn => {
+        const active = btn.dataset.ideafilter === state.ideaFilter;
+        btn.className = active
+          ? 'idea-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-white cursor-pointer'
+          : 'idea-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-slate-200 text-slate-700 hover:bg-slate-300 cursor-pointer';
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="card p-8 text-center text-sm text-slate-500 col-span-full">Bu filtrede kayıtlı makale fikri yok. Yukarıdan yeni bir fikir üretebilirsiniz.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(idea => {
+        const linkedPapers = (idea.linkedPaperIds || [])
+          .map(id => state.papers.find(p => p.id === id))
+          .filter(Boolean);
+        return `
+          <article class="card p-5 flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">${escapeHtml(idea.framework)}</span>
+              <select data-idea-status="${escapeHtml(idea.id)}" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 cursor-pointer">
+                <option value="Fikir" ${idea.status === 'Fikir' ? 'selected' : ''}>Fikir</option>
+                <option value="Taslak" ${idea.status === 'Taslak' ? 'selected' : ''}>Taslak</option>
+                <option value="Gönderildi" ${idea.status === 'Gönderildi' ? 'selected' : ''}>Gönderildi</option>
+              </select>
+            </div>
+            <h3 class="font-serif-academic text-lg leading-snug text-slate-900">${escapeHtml(idea.title)}</h3>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed"><span class="font-semibold text-slate-900">Araştırma Sorusu:</span> ${escapeHtml(idea.question)}</p>
+            <div class="text-xs text-slate-600 space-y-1">
+              <p><span class="font-medium text-slate-800">Yöntem:</span> ${escapeHtml(idea.method)}</p>
+              <p><span class="font-medium text-slate-800">Çalışma Alanı:</span> ${escapeHtml(idea.region)}</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${(idea.keywords || []).map(k => `<span class="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">#${escapeHtml(k)}</span>`).join('')}
+            </div>
+            ${linkedPapers.length ? `
+              <div class="pt-2 border-t border-slate-100 space-y-1">
+                <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Bağlantılı Kaynaklar</p>
+                ${linkedPapers.map(p => `<p class="text-[11px] text-slate-600 truncate">• ${escapeHtml((p.authors[0] || '').split(',')[0])} (${escapeHtml(p.year)}) — ${escapeHtml(p.title)}</p>`).join('')}
+              </div>
+            ` : ''}
+            <div class="flex items-center justify-between pt-2 mt-auto border-t border-slate-100">
+              <span class="text-[11px] text-slate-400">${escapeHtml(idea.createdAt || '')}</span>
+              <div class="flex items-center gap-2">
+                <button data-copy-idea="${escapeHtml(idea.id)}" class="text-xs font-medium text-teal-700 hover:text-teal-900 cursor-pointer">Kopyala</button>
+                <button data-delete-idea="${escapeHtml(idea.id)}" class="text-xs font-medium text-rose-600 hover:text-rose-800 cursor-pointer">Sil</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function getFilteredPapers() {
+      const q = (document.getElementById('inputSearchPaper').value || '').toLowerCase().trim();
+      const disc = document.getElementById('selDisciplineFilter').value;
+      const yr = document.getElementById('selYearFilter').value;
+
+      return state.papers.filter(p => {
+        if (disc !== 'all' && p.discipline !== disc) return false;
+        if (yr === 'older' && Number(p.year) > 2023) return false;
+        if (yr !== 'all' && yr !== 'older' && String(p.year) !== yr) return false;
+        if (q) {
+          const hay = [p.title, (p.authors || []).join(' '), p.journal, p.doi, p.abstract].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderLiterature() {
+      const list = getFilteredPapers();
+      const container = document.getElementById('papersList');
+      const fmt = document.getElementById('selCiteFormat').value;
+      document.getElementById('selectedBadge').textContent = `${state.selectedPaperIds.length} seçili`;
+
+      if (!list.length) {
+        container.innerHTML = `<div class="card p-8 text-center text-sm text-slate-500">Aramanızla eşleşen yayın bulunamadı.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(p => {
+        const checked = state.selectedPaperIds.includes(p.id);
+        const linkUrl = p.doi ? `https://doi.org/${p.doi.replace(/^https?:\/\/doi\.org\//i, '')}` : (p.url || '');
+        return `
+          <div class="card p-4 sm:p-5 flex items-start gap-3">
+            <input type="checkbox" data-check-paper="${escapeHtml(p.id)}" ${checked ? 'checked' : ''} class="mt-1.5 w-4 h-4 rounded border-slate-300 text-indigo-700 focus:ring-indigo-500 cursor-pointer shrink-0" />
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full border ${disciplineBadgeClass(p.discipline)}">${escapeHtml(p.discipline)}</span>
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${escapeHtml(p.year)}</span>
+                <span class="text-[11px] text-slate-400">${escapeHtml(p.source || 'Doğrulanmış')}</span>
+              </div>
+              <h3 class="text-sm sm:text-base font-semibold text-slate-900 leading-snug">
+                ${linkUrl ? `<a href="${escapeHtml(linkUrl)}" target="_blank" rel="noopener noreferrer" class="hover:text-indigo-700">${escapeHtml(p.title)}</a>` : escapeHtml(p.title)}
+              </h3>
+              <p class="text-xs text-slate-600">${escapeHtml((p.authors || []).join(', '))} · <span class="italic">${escapeHtml(p.journal)}</span>${p.volume ? ' ' + escapeHtml(p.volume) : ''}${p.pages ? ', ' + escapeHtml(p.pages) : ''}</p>
+              ${p.abstract ? `<p class="text-xs text-slate-500 leading-relaxed">${escapeHtml(p.abstract)}</p>` : ''}
+              <div class="flex flex-wrap items-center gap-3 pt-1 text-xs">
+                <button data-copy-single="${escapeHtml(p.id)}" class="font-medium text-teal-700 hover:text-teal-900 cursor-pointer">${fmt.toUpperCase()} Kopyala</button>
+                ${p.doi ? `<a href="https://doi.org/${escapeHtml(p.doi.replace(/^https?:\/\/doi\.org\//i, ''))}" target="_blank" rel="noopener noreferrer" class="text-indigo-700 hover:text-indigo-900">DOI: ${escapeHtml(p.doi.replace(/^https?:\/\/doi\.org\//i, ''))}</a>` : ''}
+                <button data-delete-paper="${escapeHtml(p.id)}" class="text-rose-600 hover:text-rose-800 ml-auto cursor-pointer">Kaldır</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAutomation() {
+      const chips = document.getElementById('keywordChips');
+      chips.innerHTML = state.keywords.map((kw, idx) => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-900 border border-indigo-200 text-xs font-medium">
+          ${escapeHtml(kw)}
+          <button data-rm-kw="${idx}" class="text-indigo-500 hover:text-rose-700 cursor-pointer font-bold leading-none">×</button>
+        </span>
+      `).join('');
+
+      const logEl = document.getElementById('scanLogList');
+      logEl.innerHTML = state.scanLog.length
+        ? state.scanLog.map(l => `<div class="flex gap-3 py-1.5 border-b border-slate-100 last:border-0"><span class="text-slate-400 font-mono shrink-0">${escapeHtml(l.time)}</span><span class="text-slate-700">${escapeHtml(l.msg)}</span></div>`).join('')
+        : '<p class="text-slate-400">Henüz kayıtlı tarama yok.</p>';
+    }
+
+    function renderAll() {
+      renderOverview();
+      renderIdeas();
+      renderLiterature();
+      renderAutomation();
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById('tab-' + name);
+      if (target) target.classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.className = b.dataset.tab === name
+          ? 'tab-btn tab-active px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer'
+          : 'tab-btn tab-inactive px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer';
+      });
+    }
+
+    // Event Wiring
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.querySelectorAll('.goto-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.goto));
+    });
+
+    document.getElementById('btnLiveScan').addEventListener('click', runLiveScan);
+    document.getElementById('btnGenerateIdea').addEventListener('click', generateIdea);
+    document.getElementById('btnRandomIdea').addEventListener('click', () => {
+      const pick = sel => {
+        const el = document.getElementById(sel);
+        el.selectedIndex = Math.floor(Math.random() * el.options.length);
+      };
+      pick('selLens'); pick('selFocus'); pick('selMethod');
+      generateIdea();
+    });
+
+    document.querySelectorAll('.idea-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.ideaFilter = btn.dataset.ideafilter;
+        renderIdeas();
+      });
+    });
+
+    document.getElementById('btnExportIdeas').addEventListener('click', () => {
+      downloadFile('makale_fikirleri.json', JSON.stringify(state.ideas, null, 2), 'application/json');
+      showToast('Makale fikirleri JSON olarak indirildi.');
+    });
+
+    // Delegated idea actions
+    document.getElementById('ideasGrid').addEventListener('click', async e => {
+      const delBtn = e.target.closest('[data-delete-idea]');
+      if (delBtn) {
+        state.ideas = state.ideas.filter(i => i.id !== delBtn.dataset.deleteIdea);
+        saveState();
+        renderAll();
+        showToast('Fikir silindi.');
+        return;
+      }
+      const copyBtn = e.target.closest('[data-copy-idea]');
+      if (copyBtn) {
+        const idea = state.ideas.find(i => i.id === copyBtn.dataset.copyIdea);
+        if (idea) {
+          const text = `Başlık: ${idea.title}\nAraştırma Sorusu: ${idea.question}\nKuramsal Çerçeve: ${idea.framework}\nYöntem: ${idea.method}\nÇalışma Alanı: ${idea.region}`;
+          await copyText(text);
+          showToast('Makale fikri panoya kopyalandı.');
+        }
+      }
+    });
+    document.getElementById('ideasGrid').addEventListener('change', e => {
+      const sel = e.target.closest('[data-idea-status]');
+      if (!sel) return;
+      const idea = state.ideas.find(i => i.id === sel.dataset.ideaStatus);
+      if (idea) {
+        idea.status = sel.value;
+        saveState();
+        renderOverview();
+        showToast(`Fikir durumu "${sel.value}" olarak güncellendi.`);
+      }
+    });
+
+    // Literature filters & actions
+    document.getElementById('inputSearchPaper').addEventListener('input', renderLiterature);
+    document.getElementById('selDisciplineFilter').addEventListener('change', renderLiterature);
+    document.getElementById('selYearFilter').addEventListener('change', renderLiterature);
+    document.getElementById('selCiteFormat').addEventListener('change', renderLiterature);
+
+    document.getElementById('btnSelectAllPapers').addEventListener('click', () => {
+      const visible = getFilteredPapers().map(p => p.id);
+      const allSelected = visible.length > 0 && visible.every(id => state.selectedPaperIds.includes(id));
+      if (allSelected) {
+        state.selectedPaperIds = state.selectedPaperIds.filter(id => !visible.includes(id));
+      } else {
+        const set = new Set([...state.selectedPaperIds, ...visible]);
+        state.selectedPaperIds = Array.from(set);
+      }
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('papersList').addEventListener('change', e => {
+      const cb = e.target.closest('[data-check-paper]');
+      if (!cb) return;
+      const id = cb.dataset.checkPaper;
+      if (cb.checked) {
+        if (!state.selectedPaperIds.includes(id)) state.selectedPaperIds.push(id);
+      } else {
+        state.selectedPaperIds = state.selectedPaperIds.filter(x => x !== id);
+      }
+      saveState();
+      renderOverview();
+      document.getElementById('selectedBadge').textContent = `${state.selectedPaperIds.length} seçili`;
+    });
+
+    document.getElementById('papersList').addEventListener('click', async e => {
+      const cp = e.target.closest('[data-copy-single]');
+      if (cp) {
+        const p = state.papers.find(x => x.id === cp.dataset.copySingle);
+        if (p) {
+          const fmt = document.getElementById('selCiteFormat').value;
+          await copyText(formatCitation(p, fmt));
+          showToast(`${fmt.toUpperCase()} kaynakça kopyalandı.`);
+        }
+        return;
+      }
+      const del = e.target.closest('[data-delete-paper]');
+      if (del) {
+        const id = del.dataset.deletePaper;
+        state.papers = state.papers.filter(x => x.id !== id);
+        state.selectedPaperIds = state.selectedPaperIds.filter(x => x !== id);
+        saveState();
+        renderAll();
+        showToast('Yayın listeden kaldırıldı.');
+      }
+    });
+
+    document.getElementById('btnPreviewBib').addEventListener('click', () => {
+      const fmt = document.getElementById('selCiteFormat').value.toUpperCase();
+      document.getElementById('bibPreviewTitle').textContent = `${fmt} Kaynakça Önizleme (${getTargetPapersForExport().length} yayın)`;
+      document.getElementById('bibPreviewText').value = buildBibliographyString();
+      document.getElementById('modalBibPreview').classList.remove('hidden');
+      document.getElementById('modalBibPreview').classList.add('flex');
+    });
+    document.getElementById('btnCloseBibPreview').addEventListener('click', () => {
+      document.getElementById('modalBibPreview').classList.add('hidden');
+      document.getElementById('modalBibPreview').classList.remove('flex');
+    });
+    document.getElementById('btnCopyFromModal').addEventListener('click', async () => {
+      await copyText(document.getElementById('bibPreviewText').value);
+      showToast('Kaynakça panoya kopyalandı.');
+    });
+
+    document.getElementById('btnCopyBib').addEventListener('click', async () => {
+      await copyText(buildBibliographyString());
+      showToast(`${getTargetPapersForExport().length} kaynak panoya kopyalandı.`);
+    });
+
+    document.getElementById('btnDownloadBib').addEventListener('click', () => {
+      const list = getTargetPapersForExport();
+      const bib = list.map(p => formatCitation(p, 'bibtex')).join('\n\n');
+      downloadFile('kaynakca.bib', bib, 'text/plain;charset=utf-8');
+      showToast('kaynakca.bib indirildi.');
+    });
+
+    document.getElementById('btnDownloadJson').addEventListener('click', () => {
+      const payload = {
+        updatedAt: state.lastSync,
+        keywords: state.keywords,
+        papers: state.papers
+      };
+      downloadFile('literatur.json', JSON.stringify(payload, null, 2), 'application/json');
+      showToast('literatur.json indirildi.');
+    });
+
+    // JSON Upload
+    document.getElementById('inputJsonFile').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result));
+          const list = Array.isArray(data) ? data : (Array.isArray(data.papers) ? data.papers : []);
+          if (!list.length) throw new Error('Geçerli yayın listesi bulunamadı');
+          const existingDois = new Set(state.papers.map(p => (p.doi || '').toLowerCase()).filter(Boolean));
+          let added = 0;
+          list.forEach(p => {
+            const d = (p.doi || '').toLowerCase();
+            if (d && existingDois.has(d)) return;
+            state.papers.unshift({ ...p, id: p.id || ('imp-' + Date.now() + '-' + Math.random()) });
+            if (d) existingDois.add(d);
+            added++;
+          });
+          addLog(`JSON dosyasından ${added} yeni yayın içe aktarıldı.`);
+          saveState();
+          renderAll();
+          showToast(`${added} yeni yayın içeri aktarıldı.`);
+        } catch (err) {
+          showToast('JSON dosyası okunamadı: ' + err.message, true);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // Add Paper Modal
+    const modalAdd = document.getElementById('modalAddPaper');
+    const closeAdd = () => { modalAdd.classList.add('hidden'); modalAdd.classList.remove('flex'); };
+    document.getElementById('btnOpenAddPaper').addEventListener('click', () => {
+      modalAdd.classList.remove('hidden');
+      modalAdd.classList.add('flex');
+    });
+    document.getElementById('btnCloseAddPaper').addEventListener('click', closeAdd);
+    document.getElementById('btnCancelAddPaper').addEventListener('click', closeAdd);
+
+    document.getElementById('formAddPaper').addEventListener('submit', e => {
+      e.preventDefault();
+      const authors = document.getElementById('mAuthors').value.split(';').map(s => s.trim()).filter(Boolean);
+      const doi = document.getElementById('mDoi').value.trim();
+      const url = document.getElementById('mUrl').value.trim() || (doi ? 'https://doi.org/' + doi.replace(/^https?:\/\/doi\.org\//i, '') : '');
+      state.papers.unshift({
+        id: 'man-' + Date.now(),
+        title: document.getElementById('mTitle').value.trim(),
+        authors: authors.length ? authors : ['Belirtilmemiş'],
+        year: Number(document.getElementById('mYear').value) || 2026,
+        journal: document.getElementById('mJournal').value.trim(),
+        volume: '',
+        pages: '',
+        doi,
+        url,
+        discipline: document.getElementById('mDiscipline').value,
+        abstract: document.getElementById('mAbstract').value.trim(),
+        source: 'Manuel'
+      });
+      addLog(`Manuel kaynak eklendi: "${document.getElementById('mTitle').value.trim().slice(0, 50)}"`);
+      e.target.reset();
+      document.getElementById('mYear').value = '2026';
+      saveState();
+      renderAll();
+      closeAdd();
+      showToast('Kaynak başarıyla eklendi.');
+    });
+
+    // Keywords management
+    document.getElementById('btnAddKeyword').addEventListener('click', () => {
+      const inp = document.getElementById('inputNewKeyword');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!state.keywords.includes(val)) {
+        state.keywords.push(val);
+        inp.value = '';
+        saveState();
+        renderAutomation();
+        showToast('Anahtar kelime eklendi.');
+      }
+    });
+    document.getElementById('keywordChips').addEventListener('click', e => {
+      const btn = e.target.closest('[data-rm-kw]');
+      if (!btn) return;
+      state.keywords.splice(Number(btn.dataset.rmKw), 1);
+      saveState();
+      renderAutomation();
+    });
+
+    // Init
+    loadState();
+    renderAll();
+    tryLoadLocalFeed();
+  </script>
+</body>
+</html>
