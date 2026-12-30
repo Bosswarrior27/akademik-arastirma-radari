@@ -1,5 +1,6 @@
 """OpenAlex API üzerinden günlük güncel akademik yayın tarayıcı.
-literatur.json içindeki 'disciplines' ve 'keywords' alanlarını otomatik okur.
+Konu dışı sonuçları (biyoloji, edebiyat vb.) filtreler ve disiplin etiketlerini
+yalnızca makale başlığına / özete göre doğru sınıflandırır.
 """
 import datetime
 import json
@@ -9,37 +10,59 @@ import urllib.request
 
 DATA_FILE = pathlib.Path("literatur.json")
 
+GEO_ANCHORS = (
+    "geograph", "spatial", "place", "urban", "city", "landscape", "home",
+    "housing", "domestic", "neighbourhood", "neighborhood", "region",
+    "migration", "platform", "e-commerce", "workplace", "walking", "memory",
+    "mapping", "psychogeograph", "phenomenolog", "topophil", "territory"
+)
 
-def infer_discipline(text: str, custom_disciplines: list) -> str:
-    t = text.lower()
+EXCLUDE_TERMS = (
+    "hornet", "vespa", "hymenoptera", "shrimp", "hatchery", "aquaculture",
+    "dante", "divine comedy", "greek tragedy", "zenodo", "call documentation",
+    "fishery", "poultry", "enzyme", "peptide", "polymer", "solar cell"
+)
+
+
+def infer_discipline(title: str, custom_disciplines: list):
+    t = title.lower()
+    if any(b in t for b in EXCLUDE_TERMS):
+        return None
+    if not any(g in t for g in GEO_ANCHORS):
+        return None
+
     for d in custom_disciplines or []:
         name = (d.get("name") or "").strip()
         query = (d.get("query") or "").lower()
-        tokens = [tok for tok in query.replace(",", " ").split() if len(tok) >= 4]
+        tokens = [tok for tok in query.replace(",", " ").split() if len(tok) >= 5]
         if name and tokens and any(tok in t for tok in tokens):
             return name
-    if any(k in t for k in ("psychogeograph", "flaneur", "derive", "melanchol", "walking")):
+
+    if any(k in t for k in ("psychogeograph", "flaneur", "flâneur", "derive", "dérive", "melanchol", "emotional mapping", "carto-therapy", "urban walking")):
         return "Psikocoğrafya"
-    if any(k in t for k in ("sense of place", "place identity", "peri-urban", "therapeutic landscape")):
-        return "İnsan-Mekân Etkileşimi"
-    if any(k in t for k in ("phenomenolog", "humanistic geography", "philosoph", "epistemolog", "ontolog")):
-        return "Coğrafya Felsefesi"
-    if any(k in t for k in ("feminis", "gender", "social reproduction", "care work")):
+    if any(k in t for k in ("feminis", "gender", "social reproduction", "invisible labour", "invisible labor", "care platform", "women")):
         return "Feminist Coğrafya"
-    if any(k in t for k in ("psycholog", "attachment", "well-being", "comfort")):
+    if any(k in t for k in ("environmental psychology", "workplace attachment", "environmental comfort", "psychological need", "well-being", "stress")):
         return "Çevre Psikolojisi"
-    return "Ekonomi Coğrafyası"
+    if any(k in t for k in ("phenomenolog", "humanistic geography", "philosophy of geography", "epistemolog", "ontolog", "spatial theory")):
+        return "Coğrafya Felsefesi"
+    if any(k in t for k in ("sense of place", "place identity", "place attachment", "peri-urban", "therapeutic landscape", "belonging")):
+        return "İnsan-Mekân Etkileşimi"
+    if any(k in t for k in ("e-commerce", "home-based", "digital economy", "platform work", "taobao", "spatial inequality", "polarization")):
+        return "Ekonomi Coğrafyası"
+    return None
 
 
-def fetch_openalex(query: str, per_page: int = 5):
+def fetch_openalex(query: str, per_page: int = 8):
+    current_year = datetime.date.today().year
     params = urllib.parse.urlencode({
         "search": query,
-        "filter": "from_publication_date:2024-01-01",
+        "filter": f"type:article,publication_year:2024-{current_year}",
         "sort": "publication_date:desc",
         "per-page": per_page,
     })
     url = f"https://api.openalex.org/works?{params}"
-    req = urllib.request.Request(url, headers={"User-Agent": "AkademikArastirmaRadari/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "AkademikArastirmaRadari/2.0"})
     with urllib.request.urlopen(req, timeout=20) as resp:
         return json.loads(resp.read().decode("utf-8")).get("results", [])
 
@@ -55,12 +78,27 @@ def main():
         if q and q not in keywords:
             keywords.append(q)
 
-    existing_dois = {
-        (p.get("doi") or "").lower().replace("https://doi.org/", "").strip()
-        for p in papers if p.get("doi")
-    }
-    existing_titles = {(p.get("title") or "").lower().strip() for p in papers}
+    cleaned = []
+    seen_dois = set()
+    seen_titles = set()
+    for p in papers:
+        title = (p.get("title") or "").strip()
+        if not title:
+            continue
+        doi = (p.get("doi") or "").lower().replace("https://doi.org/", "").strip()
+        if (doi and doi in seen_dois) or title.lower() in seen_titles:
+            continue
+        if p.get("source") == "OpenAlex Otomatik":
+            disc = infer_discipline(title, custom_disciplines)
+            if not disc:
+                continue
+            p["discipline"] = disc
+        cleaned.append(p)
+        if doi:
+            seen_dois.add(doi)
+        seen_titles.add(title.lower())
 
+    papers = cleaned
     added = 0
     for q in keywords:
         try:
@@ -74,7 +112,11 @@ def main():
             if not title:
                 continue
             doi = (w.get("doi") or "").replace("https://doi.org/", "").strip()
-            if (doi and doi.lower() in existing_dois) or title.lower() in existing_titles:
+            if (doi and doi.lower() in seen_dois) or title.lower() in seen_titles:
+                continue
+
+            disc = infer_discipline(title, custom_disciplines)
+            if not disc:
                 continue
 
             authors = [
@@ -94,19 +136,19 @@ def main():
                 "pages": "",
                 "doi": doi,
                 "url": w.get("doi") or w.get("id") or "",
-                "discipline": infer_discipline(title + " " + q, custom_disciplines),
+                "discipline": disc,
                 "abstract": f"Otomatik tarama sorgusu: {q}",
                 "source": "OpenAlex Otomatik",
             })
             if doi:
-                existing_dois.add(doi.lower())
-            existing_titles.add(title.lower())
+                seen_dois.add(doi.lower())
+            seen_titles.add(title.lower())
             added += 1
 
     data["papers"] = papers[:200]
     data["updatedAt"] = datetime.datetime.now().strftime("%d.%m.%Y")
     DATA_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Tamamlandı: {added} yeni yayın eklendi. Toplam: {len(data['papers'])}")
+    print(f"Tamamlandı: {added} yeni yayın eklendi. Toplam temiz yayın: {len(data['papers'])}")
 
 
 if __name__ == "__main__":
