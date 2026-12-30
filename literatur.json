@@ -1,5 +1,5 @@
 {
-  "updatedAt": "29.12.2026",
+  "updatedAt": "30.12.2026",
   "keywords": [
     "psychogeography urban space memory",
     "phenomenology of place philosophy of geography",
@@ -8,6 +8,23 @@
     "feminist geography domestic space"
   ],
   "papers": [
+    {
+      "id": "oa-40",
+      "title": "Return of the Oriental hornet: new records of Vespa orientalis (Hymenoptera: Vespidae) in Croatia and possible origin of its recent spread",
+      "authors": [
+        "Toni Koren",
+        "Nediljko Landeka"
+      ],
+      "year": 2027,
+      "journal": "Natura Croatica",
+      "volume": "",
+      "pages": "",
+      "doi": "10.20302/nc.2027.36.2",
+      "url": "https://doi.org/10.20302/nc.2027.36.2",
+      "discipline": "İnsan-Mekân Etkileşimi",
+      "abstract": "Otomatik tarama sorgusu: sense of place human well-being geography",
+      "source": "OpenAlex Otomatik"
+    },
     {
       "id": "oa-39",
       "title": "Can Demand-Side Digitalisation Policies Foster Financial Inclusion? Evidence from Experiences of Demonetisation and COVID-19 in India",
