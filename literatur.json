@@ -1,5 +1,5 @@
 {
-  "updatedAt": "01.01.2027",
+  "updatedAt": "02.01.2027",
   "keywords": [
     "psychogeography urban space memory",
     "phenomenology of place philosophy of geography",
@@ -8,6 +8,22 @@
     "feminist geography domestic space"
   ],
   "papers": [
+    {
+      "id": "oa-20",
+      "title": "PSYCHOGEOGRAPHY AS AN INTERDISCIPLINARY PERSPECTIVE FOR THE ANALYSING OF URBAN SPACE IN ENGLISH-LANGUAGE MODERNIST AND POSTMODERNIST LITERATURE",
+      "authors": [
+        "Н. В. Глінка"
+      ],
+      "year": 2026,
+      "journal": "Nova fìlologìâ",
+      "volume": "",
+      "pages": "",
+      "doi": "10.26661/2414-1135-2026-104-4",
+      "url": "https://doi.org/10.26661/2414-1135-2026-104-4",
+      "discipline": "Psikocoğrafya",
+      "abstract": "Otomatik tarama sorgusu: psychogeography urban space memory",
+      "source": "OpenAlex Otomatik"
+    },
     {
       "id": "oa-19",
       "title": "GENDER EQUITY AND CITIZENSHIP RIGHTS IN CONTEMPORARY URBAN PLANNING: A FORESIGHT-BASED SCENARIO STUDY OF IRANIAN CITIES",
